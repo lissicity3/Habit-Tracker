@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Habit Tracker</title>
+<meta name="claude:search" content="Persönlicher Habit Tracker für den Homescreen. Man hakt täglich Gewohnheiten ab, etwa Wasser in Gläsern, Workout, Padel, Gym und Schritte. Es gibt Statistiken pro Woche, Monat und Jahr, Streaks und einen täglichen Motivationsspruch. Ähnlich wie Streaks oder Habitify.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Habits">
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--tx:#1d1b20;--mut:#6b6670;--ac:#e8506a;--ok:#2fa56b;--bd:#e7e2da;--track:#ece7df;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141218;--card:#201d26;--tx:#f2eff5;--mut:#a39ead;--ac:#ff6b86;--ok:#47c98a;--bd:#2f2b37;--track:#2f2b37;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141218;--card:#201d26;--tx:#f2eff5;--mut:#a39ead;--ac:#ff6b86;--ok:#47c98a;--bd:#2f2b37;--track:#2f2b37;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:560px;margin-inline:auto;padding:16px 16px 96px}
+h1{font-size:1.5rem;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sub{color:var(--mut);font-size:.9rem}
+.quote{background:linear-gradient(135deg,var(--ac),#f0934f);color:#fff;border-radius:18px;padding:16px 18px;margin:14px 0;font-weight:600}
+.quote small{display:block;font-weight:500;opacity:.85;margin-bottom:4px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:12px}
+.row .nm{flex:1;font-weight:600}
+.tag{font-size:.65rem;background:var(--track);color:var(--mut);border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:600}
+.chk{width:34px;height:34px;border-radius:50%;border:2px solid var(--bd);background:none;color:#fff;font-size:1.1rem;cursor:pointer}
+.chk.on{background:var(--ok);border-color:var(--ok)}
+.glasses{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+.g{aspect-ratio:1;border-radius:12px;border:2px solid var(--bd);background:none;font-size:1.3rem;cursor:pointer;opacity:.45}
+.g.on{background:#3aa0ff22;border-color:#3aa0ff;opacity:1}
+.bar{height:8px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.nav{display:flex;align-items:center;gap:6px}
+button.ic{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:6px 11px;font-size:1rem;cursor:pointer}
+.moods{display:flex;justify-content:space-between;margin-top:10px}
+.moods button{font-size:1.6rem;background:none;border:2px solid transparent;border-radius:12px;padding:2px 8px;cursor:pointer;opacity:.5}
+.moods button.on{border-color:var(--ac);opacity:1}
+input[type=text]{width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.st{display:flex;justify-content:space-between;font-size:.85rem;color:var(--mut);margin-top:4px}
+.bottom{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--bd)}
+.bottom button{flex:1;max-width:260px;padding:12px;border-radius:14px;border:0;background:var(--card);color:var(--tx);font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--bd)}
+.bottom button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+label.opt{display:flex;gap:10px;align-items:center;padding:6px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1 id="hi">Habit Tracker</h1><div class="sub" id="datum"></div></div>
+  <div class="nav"><button class="ic" id="prev" aria-label="Vorheriger Tag">‹</button><button class="ic" id="next" aria-label="Nächster Tag">›</button><button class="ic" id="cfg" aria-label="Gewohnheiten anpassen">⚙︎</button></div>
+</div>
+<div class="quote"><small>Motivation des Tages</small><span id="q"></span></div>
+
+<section id="vHeute">
+  <div class="card"><div class="row"><div class="nm" id="sum">–</div></div><div class="bar"><i id="sumbar" style="width:0"></i></div></div>
+  <div id="list"></div>
+  <div class="card">
+    <div class="nm">Stimmung</div>
+    <div class="moods" id="moods"></div>
+    <input type="text" id="reason" placeholder="Warum? (optional)" maxlength="140">
+  </div>
+</section>
+
+<section id="vStat" hidden>
+  <div class="tabs" id="tabs"></div>
+  <div id="stats"></div>
+</section>
+
+<section id="vCfg" hidden>
+  <div class="card"><div class="nm" style="margin-bottom:6px">Gewohnheiten anzeigen</div><div id="opts"></div></div>
+  <div class="card"><label class="opt"><span>Darstellung</span>
+    <select id="theme" style="margin-left:auto;padding:6px;border-radius:8px;background:var(--bg);color:var(--tx);border:1px solid var(--bd)"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
+    <div class="sub">Deine Daten bleiben lokal auf diesem Gerät (Browser-Speicher).</div></div>
+</section>
+
+<div class="bottom"><button id="bH" class="on">Heute</button><button id="bS">Statistik</button></div>
+
+<script>
+const H=[
+{id:'water',n:'Wasser 3 L',i:'💧'},
+{id:'ab',n:'5 Min Ab-Workout',i:'🔥'},
+{id:'duo',n:'Duolingo',i:'🦉'},
+{id:'fruit',n:'Obst und Gemüse',i:'🥗'},
+{id:'padel',n:'Padel',i:'🎾'},
+{id:'gym',n:'Gym',i:'🏋️'},
+{id:'steps',n:'10.000 Schritte',i:'👟'},
+{id:'skin',n:'Hautpflege morgens und abends',i:'✨',x:1},
+{id:'sleep',n:'8 Stunden Schlaf',i:'😴',x:1},
+{id:'stretch',n:'Dehnen / Mobility',i:'🧘',x:1}];
+const Q=[
+"Kleine Schritte, jeden Tag. So entstehen große Ergebnisse.",
+"Du musst nicht perfekt sein, nur heute dranbleiben.",
+"Disziplin ist die Brücke zwischen Ziel und Ergebnis.",
+"Heute zählt, nicht irgendwann.",
+"Jeder Haken ist eine Stimme für die Person, die du werden willst.",
+"Motivation bringt dich los, Gewohnheit bringt dich ans Ziel.",
+"Ein guter Tag beginnt mit dem ersten kleinen Ja zu dir selbst.",
+"Champions trainieren, auch wenn es keiner sieht.",
+"Fortschritt schlägt Perfektion.",
+"Dein Körper kann viel mehr, als dein Kopf dir erzählt.",
+"Mach es einfach, dann mach es regelmäßig, dann mach es gut.",
+"Was du heute tust, danken dir dein Ich in drei Monaten.",
+"Müde ist okay. Aufgeben ist keine Option.",
+"Jeder Ballwechsel beginnt mit einem sauberen ersten Schlag.",
+"Konstanz ist das Talent, das jeder trainieren kann.",
+"Du bist näher dran als gestern.",
+"Gewohnheiten formen Identität: Sei die Person, die es einfach macht.",
+"Ein schlechter Tag bricht keine Serie, zwei in Folge schon. Bleib dran.",
+"Träume brauchen Trainingspläne.",
+"Gönn dir Stolz auf jeden kleinen Sieg.",
+"Wer täglich wächst, muss nicht auf Wunder warten.",
+"Heute ist ein guter Tag, um besser zu sein als gestern.",
+"Dein Wille ist ein Muskel. Trainiere ihn heute.",
+"Starte, bevor du bereit bist.",
+"Selbstvertrauen wächst mit jedem gehaltenen Versprechen an dich selbst.",
+"Stark sein heißt auch, Pausen klug zu setzen.",
+"Nicht schneller, nur beständiger.",
+"Atme, lächle, mach den nächsten Schritt.",
+"Große Ziele sind viele kleine Tage hintereinander.",
+"Du trainierst nicht nur den Körper, sondern auch dein Durchhalten.",
+"Wer dranbleibt, gewinnt irgendwann das Spiel.",
+"Mach heute etwas, auf das du morgen stolz bist.",
+"Jeder Tag ist ein neuer Satz im Match.",
+"Glaub an den Prozess, die Ergebnisse folgen.",
+"Du hast schon Schwereres geschafft als das hier.",
+"Heute Schweiß, morgen Selbstbewusstsein.",
+"Ruhe, Fokus, nächster Punkt.",
+"Wachse in deinem Tempo, aber wachse.",
+"Gute Gewohnheiten sind Geschenke an dein zukünftiges Ich.",
+"Fang da an, wo du bist, mit dem, was du hast."];
+const MOODS=['😞','😕','😐','🙂','🤩'];
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const now=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
+function load(){try{const r=localStorage.getItem('ht1');if(r){const o=JSON.parse(r);if(o&&o.days)return o}}catch(e){}return{days:{},hidden:[],theme:'auto'}}
+function save(){try{localStorage.setItem('ht1',JSON.stringify(S))}catch(e){}}
+let S=load();S.hidden=S.hidden||[];
+let sel=now(),period='w';
+const vis=()=>H.filter(h=>!S.hidden.includes(h.id));
+const day=k=>S.days[k]||(S.days[k]={});
+const done=(id,k)=>{const v=(S.days[k]||{})[id];return id==='water'?v>=12:!!v};
+
+function theme(){const t=S.theme||'auto';if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);$('#theme').value=t}
+
+function renderToday(){
+  const k=key(sel),d=S.days[k]||{},t=key(now());
+  $('#datum').textContent=(k===t?'Heute, ':'')+sel.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  $('#next').disabled=k>=t;
+  let html='';
+  vis().forEach(h=>{
+    if(h.id==='water'){
+      const n=d.water||0;
+      html+=`<div class="card"><div class="row"><span style="font-size:1.4rem">${h.i}</span><div class="nm">${h.n}</div><div class="sub">${n*0.25} / 3 L</div></div><div class="glasses">`+
+      Array.from({length:12},(_,i)=>`<button class="g ${i<n?'on':''}" data-g="${i+1}" aria-label="Glas ${i+1}">🥛</button>`).join('')+`</div></div>`;
+    }else{
+      const on=!!d[h.id];
+      html+=`<div class="card"><div class="row"><span style="font-size:1.4rem">${h.i}</span><div class="nm">${h.n}${h.x?'<span class="tag">Vorschlag</span>':''}</div><button class="chk ${on?'on':''}" data-h="${h.id}" aria-label="${h.n} abhaken">${on?'✓':''}</button></div></div>`;
+    }
+  });
+  $('#list').innerHTML=html;
+  const v=vis(),c=v.filter(h=>done(h.id,k)).length;
+  $('#sum').textContent=`${c} von ${v.length} erledigt`;
+  $('#sumbar').style.width=(v.length?c/v.length*100:0)+'%';
+  $('#moods').innerHTML=MOODS.map((m,i)=>`<button class="${d.mood===i+1?'on':''}" data-m="${i+1}">${m}</button>`).join('');
+  $('#reason').value=d.reason||'';
+}
+
+function ks(p){
+  const t=now();let s;
+  if(p==='w'){s=new Date(t);s.setDate(t.getDate()-((t.getDay()+6)%7))}
+  else if(p==='m')s=new Date(t.getFullYear(),t.getMonth(),1,12);
+  else s=new Date(t.getFullYear(),0,1,12);
+  const a=[];for(let d=new Date(s);d<=t;d.setDate(d.getDate()+1))a.push(key(d));return a;
+}
+function streak(id){const d=now();if(!done(id,key(d)))d.setDate(d.getDate()-1);let n=0;while(done(id,key(d))){n++;d.setDate(d.getDate()-1)}return n}
+function best(id){const a=Object.keys(S.days).sort();let b=0,c=0,p=null;a.forEach(k=>{if(done(id,k)){const d=new Date(k+'T12:00:00');c=(p&&Math.round((d-p)/864e5)===1)?c+1:1;p=d;b=Math.max(b,c)}});return b}
+
+function renderStats(){
+  const L={w:'Woche',m:'Monat',y:'Jahr'};
+  $('#tabs').innerHTML=Object.keys(L).map(p=>`<button class="${p===period?'on':''}" data-p="${p}">${L[p]}</button>`).join('');
+  const days=ks(period);
+  $('#stats').innerHTML=vis().map(h=>{
+    const n=days.filter(k=>done(h.id,k)).length,pc=Math.round(n/days.length*100);
+    return `<div class="card"><div class="row"><span style="font-size:1.3rem">${h.i}</span><div class="nm">${h.n}</div><b>${pc} %</b></div><div class="bar"><i style="width:${pc}%"></i></div><div class="st"><span>${n} von ${days.length} Tagen</span><span>Serie: ${streak(h.id)} · Rekord: ${best(h.id)}</span></div></div>`}).join('');
+}
+
+function renderCfg(){
+  $('#opts').innerHTML=H.map(h=>`<label class="opt"><input type="checkbox" data-o="${h.id}" ${S.hidden.includes(h.id)?'':'checked'}><span>${h.i} ${h.n}${h.x?' <span class="tag">Vorschlag</span>':''}</span></label>`).join('');
+}
+
+function show(v){
+  ['vHeute','vStat','vCfg'].forEach(i=>$('#'+i).hidden=i!==v);
+  $('#bH').classList.toggle('on',v==='vHeute');$('#bS').classList.toggle('on',v==='vStat');
+  if(v==='vStat')renderStats();if(v==='vCfg')renderCfg();if(v==='vHeute')renderToday();
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const k=key(sel);
+  if(b.dataset.g){const g=+b.dataset.g,d=day(k);d.water=(d.water===g)?g-1:g;save();renderToday()}
+  else if(b.dataset.h){const d=day(k);d[b.dataset.h]=!d[b.dataset.h];save();renderToday()}
+  else if(b.dataset.m){const d=day(k);d.mood=d.mood===+b.dataset.m?0:+b.dataset.m;save();renderToday()}
+  else if(b.dataset.p){period=b.dataset.p;renderStats()}
+});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.o){const id=e.target.dataset.o;S.hidden=S.hidden.filter(x=>x!==id);if(!e.target.checked)S.hidden.push(id);save()}
+  if(e.target.id==='theme'){S.theme=e.target.value;save();theme()}
+});
+$('#reason').addEventListener('input',e=>{day(key(sel)).reason=e.target.value;save()});
+$('#prev').onclick=()=>{sel.setDate(sel.getDate()-1);show('vHeute')};
+$('#next').onclick=()=>{if(key(sel)<key(now())){sel.setDate(sel.getDate()+1);show('vHeute')}};
+$('#cfg').onclick=()=>show($('#vCfg').hidden?'vCfg':'vHeute');
+$('#bH').onclick=()=>show('vHeute');$('#bS').onclick=()=>show('vStat');
+
+const t0=now(),doy=Math.floor((t0-new Date(t0.getFullYear(),0,0,12))/864e5);
+$('#q').textContent='„'+Q[doy%Q.length]+'“';
+theme();renderToday();
+</script>
+</body>
+</html>
